@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Kapalı Atış Poligonu</title>
+<meta name="claude:search" content="Kapalı atış salonunda Glock 19, Desert Eagle ve M4A1 ile atış simülasyonu. Akustik köpük duvarlar, turuncu epoksi zemin, tavandan ipli sallanan hedefler, mermi balistiği ve geri tepme içerir. Birinci şahıs bakış, tarayıcıda çalışan 3B oyun.">
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,-apple-system,sans-serif}
+canvas{display:block}
+#hud{position:fixed;left:12px;top:12px;z-index:2;color:#eaeaea;background:rgba(0,0,0,.6);padding:12px 14px;border-radius:8px;font-size:14px;line-height:1.6;width:260px;user-select:none}
+#hud b{color:#ffcc66}
+#hud input{width:100%;margin:6px 0}
+#last{font-size:12.5px;color:#cfd8dc;min-height:54px}
+#cross{position:fixed;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border:2px solid rgba(255,255,255,.85);border-radius:50%;box-sizing:border-box;pointer-events:none;z-index:1;display:none}
+#cross::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;background:#ff3b30;border-radius:50%}
+#start{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;text-align:center;cursor:pointer;font-size:20px}
+#start small{font-size:14px;color:#ccc;margin-top:14px;line-height:1.7}
+html,body,canvas{touch-action:none}
+#start{z-index:10;background:rgba(0,0,0,.78);padding:20px;box-sizing:border-box;cursor:default}
+#start h1{margin:0 0 10px 0;font-size:28px;color:#ffcc66}
+#start p{font-size:15px;color:#ccc;margin:0 0 24px 0}
+.plat-btns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.plat-btn{padding:14px 28px;font-size:18px;font-weight:bold;border:2px solid #ffcc66;background:rgba(255,204,102,0.15);color:#fff;border-radius:10px;cursor:pointer;transition:0.2s}
+.plat-btn:hover,.plat-btn:active{background:#ffcc66;color:#000}
+#pc-resume{display:none;flex-direction:column;align-items:center;cursor:pointer}
+#mobile-controls{display:none;position:fixed;inset:0;z-index:5;pointer-events:none;user-select:none}
+.mob-btn{pointer-events:auto;position:fixed;background:rgba(0,0,0,0.55);color:#fff;border:2px solid rgba(255,255,255,0.4);border-radius:12px;font-weight:bold;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none;backdrop-filter:blur(4px);cursor:pointer}
+.mob-btn:active,.mob-btn.active{background:rgba(255,204,102,0.55);border-color:#ffcc66}
+#btn-fire{right:24px;bottom:32px;width:86px;height:86px;border-radius:50%;background:rgba(255,59,48,0.45);border-color:#ff3b30;font-size:16px}
+#btn-fire:active{background:rgba(255,59,48,0.85)}
+#btn-ads{right:126px;bottom:48px;width:62px;height:62px;border-radius:50%;font-size:13px}
+#btn-weapon{right:24px;bottom:136px;width:86px;height:46px;font-size:13px}
+#btn-dist-up{left:20px;bottom:92px;width:64px;height:48px;font-size:13px}
+#btn-dist-down{left:20px;bottom:32px;width:64px;height:48px;font-size:13px}
+#btn-clear{left:96px;bottom:32px;width:64px;height:48px;font-size:12px}
+
+/* 5 Yıldız & Görüş Kutucuğu */
+#top-btns{position:fixed;right:12px;top:12px;z-index:12;display:flex;gap:8px}
+#rate-toggle,#lb-toggle{background:rgba(20,22,26,0.88);color:#ffcc66;border:1.5px solid rgba(255,204,102,0.75);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:bold;cursor:pointer;backdrop-filter:blur(4px);user-select:none}
+#rate-toggle:hover,#lb-toggle:hover{background:#ffcc66;color:#000}
+
+/* Liderlik Tablosu */
+#lb-panel{display:none;position:fixed;right:12px;top:54px;z-index:12;width:320px;max-height:78vh;overflow-y:auto;background:rgba(14,16,20,0.94);color:#eaeaea;border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:14px;box-sizing:border-box;font-size:13px;backdrop-filter:blur(8px)}
+#lb-panel h3{margin:0 0 4px 0;font-size:15px;color:#ffcc66}
+.lb-sub{font-size:11.5px;color:#9aa;margin-bottom:8px}
+#lb-name{width:100%;box-sizing:border-box;background:rgba(255,255,255,0.07);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:7px 9px;font-size:12.5px;font-family:inherit;margin-bottom:8px}
+#lb-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.lb-tab{background:rgba(255,255,255,0.07);color:#cfd8dc;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer}
+.lb-tab.on{background:#ffcc66;color:#000;border-color:#ffcc66;font-weight:bold}
+.lb-row{--c:#ffcc66;display:grid;grid-template-columns:26px 1fr auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.04);border-left:3px solid var(--c);margin-bottom:4px;font-size:12.5px}
+.lb-row.me{outline:1.5px solid var(--c);background:rgba(255,255,255,0.09)}
+#lb-leagues{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
+.lb-lg{--c:#ffcc66;display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(255,255,255,0.05);color:#cfd8dc;border:1.5px solid var(--c);border-radius:8px;padding:5px 2px;font-size:11px;cursor:pointer;line-height:1.25}
+.lb-lg .ic{font-size:17px}
+.lb-lg small{font-size:10px;opacity:.75}
+.lb-lg.on{background:var(--c);color:#000;font-weight:bold}
+#lb-me{font-size:11.5px;color:#cfd8dc;margin-bottom:10px;line-height:1.45;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.04)}
+.lb-hd{font-size:11.5px;margin-bottom:6px;font-weight:bold}
+.lb-row.dim{opacity:.55}
+.lb-rank{color:var(--c);font-weight:bold;text-align:center}
+.lb-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-pct{font-weight:bold;color:var(--c)}
+.lb-cnt{font-size:11px;color:#889;min-width:44px;text-align:right}
+#lb-status{margin-top:8px;font-size:11.5px;min-height:16px}
+
+/* Lig atlama tebriği */
+#fx-layer{position:fixed;inset:0;z-index:13;pointer-events:none;overflow:hidden}
+#lg-pop{--c:#ffcc66;position:fixed;left:50%;top:13%;z-index:14;pointer-events:none;width:min(360px,90vw);box-sizing:border-box;text-align:center;color:#fff;background:rgba(14,16,20,.93);border:2px solid var(--c);border-radius:18px;padding:16px 18px 14px;box-shadow:0 0 28px var(--c),0 0 80px rgba(255,255,255,.12);opacity:0;transform:translate(-50%,-40px) scale(.55);transition:transform .55s cubic-bezier(.2,1.7,.4,1),opacity .3s;overflow:hidden}
+#lg-pop.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#lg-pop::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);animation:lgShine 1.6s .5s 2}
+.lg-big{font-size:54px;line-height:1.1;filter:drop-shadow(0 0 12px var(--c));animation:lgPulse .9s ease-in-out infinite alternate}
+.lg-t{font-size:13px;letter-spacing:2px;color:#ffe08a;margin-top:2px;font-weight:bold}
+.lg-n{font-size:21px;font-weight:bold;margin:4px 0 2px}
+.lg-d{font-size:12px;color:#9aa;margin-bottom:8px}
+.lg-r{font-size:13px;color:#e8eaed;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.07);line-height:1.45}
+.lg-r small{color:#9aa;font-size:11px}
+@keyframes lgPulse{from{transform:scale(1) rotate(-5deg)}to{transform:scale(1.18) rotate(5deg)}}
+@keyframes lgShine{from{left:-60%}to{left:140%}}
+#rate-panel{display:none;position:fixed;right:12px;top:54px;z-index:12;width:305px;max-height:78vh;overflow-y:auto;background:rgba(14,16,20,0.94);color:#eaeaea;border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:14px;box-sizing:border-box;font-size:13px;backdrop-filter:blur(8px)}
+#rate-panel h3{margin:0 0 8px 0;font-size:15px;color:#ffcc66}
+.star-row{display:flex;gap:6px;margin:8px 0 10px 0}
+.star-btn{background:none;border:none;font-size:26px;line-height:1;cursor:pointer;color:#555;padding:0;transition:transform 0.12s,color 0.12s}
+.star-btn:hover,.star-btn.active{color:#ffcc66;transform:scale(1.12)}
+#rate-panel input,#rate-panel textarea{width:100%;box-sizing:border-box;background:rgba(255,255,255,0.07);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:7px 9px;font-size:12.5px;font-family:inherit;margin-bottom:8px}
+#rate-panel textarea{resize:vertical;min-height:64px}
+#rate-submit{width:100%;padding:9px;border:none;border-radius:6px;background:#ffcc66;color:#000;font-weight:bold;font-size:13px;cursor:pointer}
+#rate-submit:hover{background:#ffd98e}
+#rate-status{margin-top:7px;font-size:11.5px;color:#a5d6a7;min-height:16px}
+.rating-summary{background:rgba(255,255,255,0.05);border-radius:7px;padding:8px 10px;margin:10px 0;display:flex;justify-content:space-between;align-items:center}
+.rating-list{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.rating-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:8px 10px;font-size:12px}
+.rating-item-top{display:flex;justify-content:space-between;margin-bottom:3px;color:#ffcc66;font-weight:bold}
+.rating-item-comment{color:#cfd8dc;word-break:break-word}
+
+@media (max-width:768px){
+  #hud{width:auto;max-width:210px;font-size:11.5px;padding:8px 10px;line-height:1.4}
+  #hud .pc-hint{display:none}
+  #last{min-height:36px;font-size:11px}
+  #rate-panel,#lb-panel{width:calc(100vw - 24px);right:12px;top:96px}
+  #top-btns{flex-direction:column;align-items:flex-end;gap:6px}
+}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div><b id="wname"></b></div>
+  <div>Şarjör: <b id="ammo"></b></div>
+  <div>Hedef mesafesi: <b id="dist"></b> m</div>
+  <input id="range" type="range" min="0" max="2" step="1" value="1">
+  <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#9aa;margin:-4px 2px 4px"><span>5 m</span><span>25 m</span><span>50 m</span></div>
+  <div>Yayılma: <b id="bloom">0</b>%</div>
+  <div>Skor: <b id="score">0</b> · İsabet <b id="hits">0</b>/<b id="shots">0</b></div>
+  <div id="last">Henüz atış yok.</div>
+  <div class="pc-hint" style="font-size:11px;color:#9aa;margin-top:6px">1-2-3 silah · R şarjör · ↑↓ mesafe (5 / 25 / 50 m) · Boşluk/Sol tık ateş · Sağ tık nişan (aç/kapa) · C delikleri temizle · Esc çıkış</div>
+</div>
+
+<div id="top-btns">
+  <button id="lb-toggle" type="button">🏆 Liderlik</button>
+  <button id="rate-toggle" type="button">★ Oyunu Puanla & Görüş</button>
+</div>
+<div id="lb-panel">
+  <h3>🏆 Mesafe Liderliği</h3>
+  <div class="lb-sub">Lig, o mesafede ateşlediğin mermi sayısına göre belirlenir. Aynı ligdekiler isabet oranına göre yarışır (en az <span id="lb-min"></span> atış).</div>
+  <input id="lb-name" type="text" maxlength="20" placeholder="Rumuzun (liderlikte görünür)">
+  <div id="lb-tabs"></div>
+  <div id="lb-leagues"></div>
+  <div id="lb-me"></div>
+  <div id="lb-list"></div>
+  <div id="lb-status"></div>
+</div>
+<div id="rate-panel">
+  <h3>Oyunu Değerlendir (5 Yıldız)</h3>
+  <input id="rater-name" type="text" maxlength="32" placeholder="Adın veya rumuzun (isteğe bağlı)">
+  <div class="star-row" id="star-row" aria-label="5 yıldız üzerinden puanla">
+    <button type="button" class="star-btn" data-val="1">★</button>
+    <button type="button" class="star-btn" data-val="2">★</button>
+    <button type="button" class="star-btn" data-val="3">★</button>
+    <button type="button" class="star-btn" data-val="4">★</button>
+    <button type="button" class="star-btn" data-val="5">★</button>
+  </div>
+  <textarea id="rater-comment" maxlength="400" placeholder="Görüş, öneri veya hata bildirimi yaz..."></textarea>
+  <button id="rate-submit" type="button">Gönder</button>
+  <div id="rate-status"></div>
+
+  <div class="rating-summary">
+    <span>Ortalama: <b id="avg-rating" style="color:#ffcc66">-</b> / 5</span>
+    <span>Toplam: <b id="total-ratings" style="color:#ffcc66">0</b> oy</span>
+  </div>
+  <div style="font-size:11.5px;color:#9aa;margin-bottom:4px">Tüm Oyuncu Puanları ve Görüşleri:</div>
+  <div class="rating-list" id="rating-list"></div>
+</div>
+
+<div id="fx-layer"></div>
+<div id="lg-pop"></div>
+<div id="cross"></div>
+<div id="mobile-controls">
+  <div id="btn-dist-up" class="mob-btn">Yaklaş</div>
+  <div id="btn-dist-down" class="mob-btn">Uzaklaş</div>
+  <div id="btn-clear" class="mob-btn">Delik<br>Sil</div>
+  <div id="btn-weapon" class="mob-btn">Silah<br>Değiştir</div>
+  <div id="btn-ads" class="mob-btn">Dürbün</div>
+  <div id="btn-fire" class="mob-btn">ATEŞ</div>
+</div>
+<div id="start">
+  <div id="plat-select">
+    <h1>Kapalı Atış Poligonu</h1>
+    <p>Oynamak istediğiniz platformu seçin</p>
+    <div class="plat-btns">
+      <button id="btn-pc" class="plat-btn">💻 PC</button>
+      <button id="btn-mobile" class="plat-btn">📱 Mobil</button>
+    </div>
+  </div>
+  <div id="pc-resume">
+    <div style="font-size:22px;font-weight:bold">Devam etmek için tıkla</div>
+    <small>Fare: nişan al · Sol tık / Boşluk: ateş (M4 basılı tutarak otomatik)<br>1-2-3: silah seç · R: şarjör değiştir · ↑↓: hedef mesafesi</small>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const G = 9.81, CEIL = 3.4, ANCH = 3.35, ROPE = 1.45;
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function gauss(){ return (Math.random()+Math.random()+Math.random()-1.5); }
+
+// ---------- İnternet Üzerinden Puan & Görüş Kayıt Ayarı ----------
+const FEEDBACK_ENDPOINT = "https://poligon-e100c-default-rtdb.firebaseio.com/poligon_yorumlar.json";
+const LOCAL_STORAGE_KEY = "kapali_atis_poligonu_ratings_v1";
+
+let selectedStars = 0;
+let allRatings = [];
+
+function escapeHtml(str){
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderStarsUI(val){
+  const btns = document.querySelectorAll("#star-row .star-btn");
+  btns.forEach(b => {
+    const v = Number(b.dataset.val);
+    b.classList.toggle("active", v <= val);
+  });
+}
+
+function renderRatingsList(items){
+  const listEl = $("rating-list");
+  const avgEl = $("avg-rating");
+  const totEl = $("total-ratings");
+
+  totEl.textContent = items.length;
+  if(!items.length){
+    avgEl.textContent = "-";
+    listEl.innerHTML = '<div style="color:#889;font-size:12px">Henüz puan veya görüş girilmemiş.</div>';
+    return;
+  }
+
+  const sum = items.reduce((acc, item) => acc + Number(item.stars || 0), 0);
+  avgEl.textContent = (sum / items.length).toFixed(1);
+
+  listEl.innerHTML = items.slice().reverse().map(item => {
+    const st = clamp(Number(item.stars) || 0, 1, 5);
+    const starText = "★".repeat(st) + "☆".repeat(5 - st);
+    const nameText = escapeHtml(item.name || "Anonim Oyuncu");
+    const commentText = item.comment ? `<div class="rating-item-comment">${escapeHtml(item.comment)}</div>` : "";
+    const dateText = item.date ? `<span style="font-size:10.5px;color:#889;font-weight:normal">${escapeHtml(item.date)}</span>` : "";
+    return `<div class="rating-item">
+      <div class="rating-item-top"><span>${nameText} · ${starText}</span>${dateText}</div>
+      ${commentText}
+    </div>`;
+  }).join("");
+}
+
+function loadLocalRatings(){
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(_) {
+    return [];
+  }
+}
+
+function saveLocalRatings(items){
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(items));
+  } catch(_) {}
+}
+
+async function fetchRemoteRatings(){
+  allRatings = loadLocalRatings();
+  renderRatingsList(allRatings);
+  if(!FEEDBACK_ENDPOINT) return;
+  try {
+    const res = await fetch(FEEDBACK_ENDPOINT, {method: "GET"});
+    if(!res.ok) return;
+    const data = await res.json();
+    let parsed = [];
+    if(Array.isArray(data)){
+      parsed = data.filter(Boolean);
+    } else if(data && typeof data === "object"){
+      parsed = Object.values(data).filter(Boolean);
+    }
+    allRatings = parsed;
+    saveLocalRatings(allRatings);
+    renderRatingsList(allRatings);
+  } catch(_) {}
+}
+
+async function submitRating(){
+  const statusEl = $("rate-status");
+  const nameVal = $("rater-name").value.trim() || "Anonim Oyuncu";
+  const commentVal = $("rater-comment").value.trim();
+
+  if(!selectedStars){
+    statusEl.style.color = "#ff8a80";
+    statusEl.textContent = "Lütfen 1 ile 5 arasında bir yıldız seç.";
+    return;
+  }
+
+  const entry = {
+    name: nameVal,
+    stars: selectedStars,
+    comment: commentVal,
+    score: typeof score !== "undefined" ? score : 0,
+    date: new Date().toLocaleString("tr-TR")
+  };
+
+  allRatings.push(entry);
+  saveLocalRatings(allRatings);
+  renderRatingsList(allRatings);
+
+  if(FEEDBACK_ENDPOINT){
+    statusEl.style.color = "#ffcc66";
+    statusEl.textContent = "Firebase'e gönderiliyor...";
+    try {
+      const res = await fetch(FEEDBACK_ENDPOINT, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(entry)
+      });
+      if(res.ok){
+        statusEl.style.color = "#a5d6a7";
+        statusEl.textContent = "Puan ve görüşün kaydedildi!";
+        $("rater-comment").value = "";
+        selectedStars = 0;
+        renderStarsUI(0);
+        fetchRemoteRatings();
+      } else {
+        statusEl.style.color = "#ffab91";
+        statusEl.textContent = "Firebase yanıt vermedi (kuralları kontrol et).";
+      }
+    } catch(_){
+      statusEl.style.color = "#ffab91";
+      statusEl.textContent = "Bağlantı hatası oldu; yerel listeye eklendi.";
+    }
+  } else {
+    statusEl.style.color = "#a5d6a7";
+    statusEl.textContent = "Kaydedildi!";
+    $("rater-comment").value = "";
+    selectedStars = 0;
+    renderStarsUI(0);
+  }
+}
+
+$("rate-toggle").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const panel = $("rate-panel");
+  const open = panel.style.display === "block";
+  panel.style.display = open ? "none" : "block";
+  lbClosePanel();
+  if(!open) fetchRemoteRatings();
+});
+
+document.querySelectorAll("#star-row .star-btn").forEach(btn => {
+  btn.addEventListener("mouseenter", () => renderStarsUI(Number(btn.dataset.val)));
+  btn.addEventListener("mouseleave", () => renderStarsUI(selectedStars));
+  btn.addEventListener("click", () => {
+    selectedStars = Number(btn.dataset.val);
+    renderStarsUI(selectedStars);
+  });
+});
+
+$("rate-submit").addEventListener("click", submitRating);
+fetchRemoteRatings();
+
+// ---------- Mesafeye Göre Liderlik Tablosu (Firebase Realtime Database) ----------
+// Veri yapısı:  poligon_skorlar / m<mesafe> / <oyuncuId> = {name, shots, hits, score, t}
+const LB_URL = "https://poligon-e100c-default-rtdb.firebaseio.com/poligon_skorlar";
+const DISTS = [5, 25, 50];      // oyundaki hedef mesafeleri
+const LB_DISTS = DISTS;
+const LB_MIN_SHOTS = 10;     // sıralamaya girmek için gereken en az atış
+const LB_SHOW = 15;          // listede gösterilecek en fazla oyuncu
+const LB_STORE = "kapali_atis_lb_v1";
+// Ligler: max = o ligdeki en yüksek mermi sayısı (dahil). Manyak ligin sonu yok.
+const LB_LEAGUES = [
+  {id:"acemi",  name:"Acemi Ligi",  short:"Acemi",  icon:"🌱", color:"#8bc34a", max:50},
+  {id:"cirak",  name:"Çırak Ligi",  short:"Çırak",  icon:"⚔️", color:"#4fc3f7", max:150},
+  {id:"usta",   name:"Usta Ligi",   short:"Usta",   icon:"🎯", color:"#ba68c8", max:300},
+  {id:"manyak", name:"Manyak Ligi", short:"Manyak", icon:"🔥", color:"#ff5252", max:Infinity}
+];
+function lbLeagueOf(shots){ return LB_LEAGUES.findIndex(l => shots <= l.max); }
+
+let lbState = (()=>{
+  try{ const s = JSON.parse(localStorage.getItem(LB_STORE)); if(s && s.uid) return s; }catch(_){}
+  return {uid:"u"+Math.random().toString(36).slice(2,10)+Date.now().toString(36), name:"", stats:{}};
+})();
+let lbData = {}, lbSel = 25, lbLg = 0, lbES = null, lbTimer = null, lbBusy = false;
+const lbDirty = new Set();
+
+function lbSave(){ try{ localStorage.setItem(LB_STORE, JSON.stringify(lbState)); }catch(_){} }
+function lbName(){ return (lbState.name || ("Anonim-" + lbState.uid.slice(-4))).slice(0,20); }
+
+// Her atışta çağrılır (fire() içinden)
+function recordShot(d, hit, pts){
+  const k = "m"+d;
+  const s = lbState.stats[k] || (lbState.stats[k] = {shots:0, hits:0, score:0});
+  const oldIdx = lbLeagueOf(s.shots);
+  const pre = {hits:s.hits, shots:s.shots};      // ligin son anındaki durum
+  s.shots++;
+  if(hit){ s.hits++; s.score += pts; }
+  const newIdx = lbLeagueOf(s.shots);
+  if(newIdx > oldIdx && pre.shots > 0){
+    s.done = s.done || {};
+    s.done[LB_LEAGUES[oldIdx].id] = pre;         // bitirilen ligin sonucu (Firebase'e de yazılır)
+    showPromotion(d, oldIdx, newIdx, pre);
+  }
+  lbDirty.add(k); lbSave(); lbSchedule(2500);
+}
+
+// ----- Lig atlama: tebrik penceresi + efektler -----
+let lgPopTimer = null;
+function lgJingle(){
+  if(typeof actx === "undefined" || !actx) return;
+  const t0 = actx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>{
+    const o = actx.createOscillator(), g = actx.createGain(), t = t0 + i*0.11;
+    o.type = "triangle"; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.38);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.42);
+  });
+}
+function lgConfetti(color, icon){
+  const layer = $("fx-layer");
+  const cols = [color, "#ffcc66", "#ffffff", "#ff80ab", "#80d8ff"];
+  for(let i=0;i<80;i++){
+    const e = document.createElement("span");
+    const emoji = Math.random() < 0.22;
+    const w = 6 + Math.random()*6, h = 8 + Math.random()*8;
+    e.textContent = emoji ? (Math.random()<0.5 ? icon : "✨") : "";
+    e.style.cssText = `position:absolute;left:50%;top:24%;` +
+      (emoji ? `font-size:${16+Math.random()*10}px;` :
+               `width:${w}px;height:${h}px;background:${cols[i%cols.length]};border-radius:${Math.random()<0.4?"50%":"2px"};`);
+    layer.appendChild(e);
+    const ang = Math.random()*Math.PI*2, sp = 120 + Math.random()*330;
+    const dx = Math.cos(ang)*sp, dy = Math.sin(ang)*sp*0.6 - 90, fall = 260 + Math.random()*340;
+    const an = e.animate([
+      {transform:"translate(0,0) rotate(0deg)", opacity:1},
+      {transform:`translate(${dx}px,${dy}px) rotate(${Math.random()*360}deg)`, opacity:1, offset:0.45},
+      {transform:`translate(${dx*1.2}px,${dy+fall}px) rotate(${Math.random()*720}deg)`, opacity:0}
+    ], {duration:1800 + Math.random()*1400, easing:"cubic-bezier(.2,.7,.4,1)", delay:Math.random()*250});
+    an.onfinish = () => e.remove();
+  }
+}
+// Bitirilen ligi kaçıncı tamamladığını bul: o ligi bitirenler arasında isabet oranı sıralaması
+async function lbCompletionRank(d, lgId, me){
+  const r = await fetch(`${LB_URL}/m${d}.json`);
+  if(!r.ok) throw new Error("http "+r.status);
+  const data = (await r.json()) || {};
+  let better = 0, others = 0;
+  for(const [id,v] of Object.entries(data)){
+    if(id === lbState.uid || !v || typeof v !== "object") continue;
+    const dn = v.done && v.done[lgId]; if(!dn) continue;
+    const sh = Math.max(0, Math.floor(Number(dn.shots)) || 0);
+    const hi = clamp(Math.floor(Number(dn.hits)) || 0, 0, sh);
+    if(!sh) continue;
+    others++;
+    const a = hi*me.shots, b = me.hits*sh;          // hi/sh ile me.hits/me.shots karşılaştırması
+    if(a > b || (a === b && hi > me.hits)) better++;
+  }
+  return {rank: better+1, total: others+1};
+}
+function showPromotion(d, fromIdx, toIdx, pre){
+  const A = LB_LEAGUES[fromIdx], B = LB_LEAGUES[toIdx];
+  const el = $("lg-pop");
+  el.style.setProperty("--c", B.color);
+  el.innerHTML = `<div class="lg-big">${B.icon}</div>
+    <div class="lg-t">🎉 TEBRİKLER! 🎉</div>
+    <div class="lg-n" style="color:${B.color}">${B.name}'ne yükseldin!</div>
+    <div class="lg-d">${d} m hedefinde</div>
+    <div class="lg-r" id="lg-rank">${A.icon} ${A.name} sıralaman hesaplanıyor...</div>`;
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  clearTimeout(lgPopTimer);
+  lgPopTimer = setTimeout(()=>el.classList.remove("show"), 7000);
+  lgConfetti(B.color, B.icon);
+  setTimeout(()=>lgConfetti("#ffcc66", B.icon), 450);
+  lgJingle();
+
+  const pct = Math.round(pre.hits/pre.shots*100);
+  lbCompletionRank(d, A.id, pre).then(({rank,total}) => {
+    const rk = $("lg-rank"); if(!rk) return;
+    const medal = rank <= 3 ? ["🥇","🥈","🥉"][rank-1] + " " : "";
+    rk.innerHTML = `${A.icon} ${A.name}'ni ${medal}<b>${rank}.</b> olarak tamamladın<br>` +
+      `<small>${total > 1 ? total + " oyuncu arasında" : "bu ligi ilk bitiren sensin"} · %${pct} isabet (${pre.hits}/${pre.shots})</small>`;
+  }).catch(() => {
+    const rk = $("lg-rank"); if(!rk) return;
+    rk.innerHTML = `${A.icon} ${A.name}'ni tamamladın<br><small>%${pct} isabet (${pre.hits}/${pre.shots}) · sıralama alınamadı</small>`;
+  });
+}
+function lbSchedule(ms){
+  if(lbTimer) return;
+  lbTimer = setTimeout(()=>lbFlush(false), ms);
+}
+async function lbFlush(keepalive){
+  lbTimer = null;
+  if(lbBusy && !keepalive) { lbSchedule(1500); return; }
+  lbBusy = true;
+  try{
+    for(const k of [...lbDirty]){
+      const s = lbState.stats[k];
+      lbDirty.delete(k);
+      if(!s) continue;
+      try{
+        const r = await fetch(`${LB_URL}/${k}/${lbState.uid}.json`, {
+          method:"PUT",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify(Object.assign({name:lbName(), shots:s.shots, hits:s.hits, score:s.score, t:Date.now()},
+                  (s.done && Object.keys(s.done).length) ? {done:s.done} : {})),
+          keepalive: !!keepalive
+        });
+        if(!r.ok) throw new Error("http "+r.status);
+      }catch(_){
+        lbDirty.add(k);
+        lbSchedule(10000);   // başarısızsa 10 sn sonra tekrar dene
+        lbStatus("Skor gönderilemedi, tekrar denenecek (Firebase kurallarını kontrol et).", "#ffab91");
+      }
+    }
+  } finally { lbBusy = false; }
+}
+addEventListener("pagehide", ()=>{ if(lbDirty.size) lbFlush(true); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && lbDirty.size) lbFlush(true); });
+
+function lbStatus(txt, color){
+  const el = $("lb-status"); if(!el) return;
+  el.textContent = txt; el.style.color = color || "#9aa";
+}
+
+// Firebase stream olaylarını yerel kopyaya uygula
+function lbApply(path, data, merge){
+  if(path === "/"){
+    if(merge && data && typeof data === "object") Object.assign(lbData, data);
+    else lbData = (data && typeof data === "object") ? data : {};
+  } else {
+    const parts = path.split("/").filter(Boolean);
+    let o = lbData;
+    for(let i=0;i<parts.length-1;i++){
+      if(!o[parts[i]] || typeof o[parts[i]] !== "object") o[parts[i]] = {};
+      o = o[parts[i]];
+    }
+    const last = parts[parts.length-1];
+    if(data === null) delete o[last];
+    else if(merge && typeof data === "object") o[last] = Object.assign(o[last] || {}, data);
+    else o[last] = data;
+  }
+  lbRender();
+}
+function lbConnect(){
+  if(lbES) return;
+  lbStatus("Bağlanıyor...", "#ffcc66");
+  lbES = new EventSource(LB_URL + ".json");
+  lbES.addEventListener("open", ()=>lbStatus("● Canlı", "#a5d6a7"));
+  lbES.addEventListener("put",   e=>{ try{ const m = JSON.parse(e.data); lbApply(m.path, m.data, false); }catch(_){} });
+  lbES.addEventListener("patch", e=>{ try{ const m = JSON.parse(e.data); lbApply(m.path, m.data, true);  }catch(_){} });
+  lbES.addEventListener("cancel", ()=>{ lbStatus("Okuma izni yok (Firebase kurallarını kontrol et).", "#ffab91"); lbDisconnect(); });
+  lbES.onerror = ()=>lbStatus("Bağlantı koptu, yeniden deneniyor...", "#ffab91");
+}
+function lbDisconnect(){ if(lbES){ lbES.close(); lbES = null; } }
+function lbClosePanel(){ $("lb-panel").style.display = "none"; lbDisconnect(); }
+
+// Seçili mesafede oyuncunun kendi ligini seç
+function lbAutoLeague(){
+  const st = lbState.stats["m"+lbSel];
+  lbLg = lbLeagueOf(st ? st.shots : 0);
+}
+
+function lbRender(){
+  if($("lb-panel").style.display !== "block") return;
+  $("lb-tabs").innerHTML = LB_DISTS.map(d =>
+    `<button type="button" class="lb-tab${d===lbSel?" on":""}" data-d="${d}">${d} m</button>`).join("");
+
+  // Seçili mesafedeki tüm oyuncular
+  const node = lbData["m"+lbSel] || {};
+  const all = Object.entries(node).filter(([,v]) => v && typeof v === "object").map(([id,v]) => {
+    const shots = Math.max(0, Math.floor(Number(v.shots)) || 0);
+    const hits  = clamp(Math.floor(Number(v.hits)) || 0, 0, shots);
+    return {id, name:String(v.name || "Anonim").slice(0,24), shots, hits,
+            rate: shots ? hits/shots : 0, lg: lbLeagueOf(shots)};
+  });
+
+  // Lig sekmeleri (her birinde oyuncu sayısı)
+  $("lb-leagues").innerHTML = LB_LEAGUES.map((l,i) => {
+    const n = all.filter(r => r.lg === i).length;
+    return `<button type="button" class="lb-lg${i===lbLg?" on":""}" data-i="${i}" style="--c:${l.color}">
+      <span class="ic">${l.icon}</span><span>${l.short}</span><small>${n} oyuncu</small></button>`;
+  }).join("");
+
+  // Oyuncunun kendi durumu
+  const mine = lbState.stats["m"+lbSel];
+  const myShots = mine ? mine.shots : 0;
+  const myLg = LB_LEAGUES[lbLeagueOf(myShots)];
+  let meTxt = `${myLg.icon} <b style="color:${myLg.color}">${myLg.name}</b> · ${lbSel} m'de ${myShots} mermi`;
+  if(myLg.max !== Infinity){
+    const nx = LB_LEAGUES[lbLeagueOf(myShots)+1];
+    meTxt += `<br>${nx.icon} ${nx.name} için ${myLg.max - myShots + 1} mermi daha`;
+  } else {
+    meTxt += `<br>Manyak Ligi'nin sonu yok, çok atıp çok isabet et!`;
+  }
+  $("lb-me").innerHTML = meTxt;
+
+  // Seçili ligin sıralaması
+  const L = LB_LEAGUES[lbLg];
+  const isManyak = L.max === Infinity;
+  const rows = all.filter(r => r.lg === lbLg).map(r => Object.assign(r, {ok: isManyak || r.shots >= LB_MIN_SHOTS}));
+  if(isManyak){
+    // Manyak Ligi: sadece isabetli mermi sayısı (eşitlikte oran)
+    rows.sort((a,b)=> (b.hits-a.hits) || (b.rate-a.rate) || (a.shots-b.shots));
+  } else {
+    rows.sort((a,b)=> (b.ok-a.ok) || (b.rate-a.rate) || (b.hits-a.hits) || (b.shots-a.shots));
+  }
+
+  const rowHtml = (r, i) => {
+    const me = r.id === lbState.uid;
+    const rank = r.ok ? (i+1) : "–";
+    const medal = r.ok && i < 3 ? ["🥇","🥈","🥉"][i] : rank;
+    const main = isManyak ? `${r.hits} ✔` : `%${(r.rate*100).toFixed(0)}`;
+    const sub  = isManyak ? `%${(r.rate*100).toFixed(0)} · ${r.shots}` : `${r.hits}/${r.shots}`;
+    return `<div class="lb-row${me?" me":""}${r.ok?"":" dim"}" style="--c:${L.color}">
+      <span class="lb-rank">${medal}</span>
+      <span class="lb-nm">${escapeHtml(r.name)}${me?" (sen)":""}</span>
+      <span class="lb-pct">${main}</span>
+      <span class="lb-cnt">${sub}</span></div>`;
+  };
+
+  const head = `<div class="lb-hd" style="color:${L.color}">${L.icon} ${L.name} · ${lbSel} m · ` +
+    (isManyak ? "isabetli mermi sayısına göre" : "isabet oranına göre") + `</div>`;
+
+  if(!rows.length){
+    $("lb-list").innerHTML = head + `<div style="color:#889;font-size:12px">Bu ligde henüz kimse yok.</div>`;
+    return;
+  }
+  let html = head + rows.slice(0, LB_SHOW).map(rowHtml).join("");
+  const myIdx = rows.findIndex(r => r.id === lbState.uid);
+  if(myIdx >= LB_SHOW) html += `<div style="text-align:center;color:#889;margin:2px 0">···</div>` + rowHtml(rows[myIdx], myIdx);
+  $("lb-list").innerHTML = html;
+}
+
+$("lb-min").textContent = LB_MIN_SHOTS;
+$("lb-tabs").addEventListener("click", e => {
+  const b = e.target.closest(".lb-tab"); if(!b) return;
+  lbSel = Number(b.dataset.d); lbAutoLeague(); lbRender();
+});
+$("lb-leagues").addEventListener("click", e => {
+  const b = e.target.closest(".lb-lg"); if(!b) return;
+  lbLg = Number(b.dataset.i); lbRender();
+});
+$("lb-name").addEventListener("change", () => {
+  lbState.name = $("lb-name").value.trim().slice(0,20);
+  lbSave();
+  Object.keys(lbState.stats).forEach(k => lbDirty.add(k));   // yeni isim tüm kayıtlara yazılsın
+  lbSchedule(500);
+});
+$("lb-toggle").addEventListener("click", e => {
+  e.stopPropagation();
+  const panel = $("lb-panel");
+  const open = panel.style.display === "block";
+  $("rate-panel").style.display = "none";
+  if(open){ lbClosePanel(); return; }
+  panel.style.display = "block";
+  lbSel = dist; lbAutoLeague();
+  $("lb-name").value = lbState.name;
+  lbRender();
+  lbConnect();
+});
+
+// ---------- Silahlar (genel bilinen özelliklere göre yaklaşık değerler) ----------
+const W = {
+  glock:  {name:'Glock 19 · 9×19 mm',   v0:360, k:0.0028, mag:15, cyc:0.14,  spread:0.002,  recoil:0.03,  bloomAdd:0.15, zero:15, auto:false, snd:0.5, knock:0.9, reload:1.8, model:'glock',  muz:-0.16, pos:[0.2,-0.2,-0.36]},
+  deagle: {name:'Desert Eagle · .50 AE', v0:430, k:0.0022, mag:7,  cyc:0.28,  spread:0.0025, recoil:0.085, bloomAdd:0.25, zero:15, auto:false, snd:0.8, knock:1.4, reload:2.2, model:'deagle', muz:-0.2,  pos:[0.2,-0.19,-0.36]},
+  m4:     {name:'M4A1 · 5.56×45 mm',    v0:900, k:0.0008, mag:30, cyc:0.075, spread:0.0008, recoil:0.012, bloomAdd:0.10, zero:25, auto:true,  snd:0.6, knock:1.0, reload:2.0, model:'m4',     muz:-0.72, pos:[0.22,-0.22,-0.3]}
+};
+
+function simulate(angle, D, w){
+  let x=0, y=0, vx=w.v0*Math.cos(angle), vy=w.v0*Math.sin(angle), t=0;
+  const dt=0.0005;
+  while(x<D && t<4){
+    const v=Math.hypot(vx,vy);
+    vx += -w.k*v*vx*dt;
+    vy += (-G - w.k*v*vy)*dt;
+    x += vx*dt; y += vy*dt; t += dt;
+  }
+  return {y, t, v:Math.hypot(vx,vy)};
+}
+function zeroAngle(w){
+  let lo=0, hi=0.05;
+  for(let i=0;i<50;i++){
+    const m=(lo+hi)/2;
+    if(simulate(m, w.zero, w).y>0) hi=m; else lo=m;
+  }
+  return (lo+hi)/2;
+}
+for(const k in W) W[k].zeroAng = zeroAngle(W[k]);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0f12);
+scene.fog = new THREE.Fog(0x0d0f12, 25, 75);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.02, 200);
+camera.position.set(0,1.6,0);
+scene.add(camera);
+const player = {yaw:0, pitch:0};
+
+function canvasTex(draw, w, h, rx=1, ry=1){
+  const c = document.createElement('canvas'); c.width=w; c.height=h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  return t;
+}
+const foamTex = canvasTex((g,w,h)=>{
+  g.fillStyle='#17191c'; g.fillRect(0,0,w,h);
+  const s=32;
+  for(let y=0;y<h;y+=s) for(let x=0;x<w;x+=s){
+    const c=Math.round(20+Math.random()*26);
+    g.fillStyle=`rgb(${c},${c},${c+3})`;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+s,y); g.lineTo(x+s/2,y+s); g.closePath(); g.fill();
+    g.fillStyle=`rgb(${c+14},${c+14},${c+17})`;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+s/2,y+s); g.lineTo(x,y+s); g.closePath(); g.fill();
+  }
+}, 256, 256, 1, 1);
+const stippleTex = canvasTex((g,w,h)=>{
+  g.fillStyle='#202224'; g.fillRect(0,0,w,h);
+  for(let i=0;i<5000;i++){
+    g.fillStyle = Math.random()<0.5 ? '#2c2e31' : '#0b0c0d';
+    g.fillRect(Math.random()*w, Math.random()*h, 2, 2);
+  }
+}, 256, 256, 3, 3);
+const engTex = canvasTex((g,w,h)=>{
+  g.fillStyle='#c4c8cd'; g.fillRect(0,0,w,h);
+  g.fillStyle='#4f5358'; g.textAlign='center';
+  g.font='bold 42px Arial'; g.fillText('DESERT EAGLE .50 AE', w/2, h*0.48);
+  g.font='22px Arial'; g.fillText('ISRAEL MILITARY INDUSTRIES LTD', w/2, h*0.82);
+}, 512, 128);
+const epoxyTex = canvasTex((g,w,h)=>{
+  g.fillStyle='#c97a2b'; g.fillRect(0,0,w,h);
+  for(let i=0;i<2500;i++){
+    const a=Math.random()*0.08;
+    g.fillStyle=`rgba(255,200,120,${a})`;
+    g.fillRect(Math.random()*w, Math.random()*h, 3, 3);
+  }
+}, 256, 256, 4, 40);
+
+const MAT = {
+  nitride:  new THREE.MeshStandardMaterial({color:0x17181a, roughness:0.5, metalness:0.6}),
+  polymer:  new THREE.MeshStandardMaterial({color:0x1d1e20, roughness:0.85, metalness:0.05, map:stippleTex}),
+  silver:   new THREE.MeshStandardMaterial({color:0xc8ccd2, roughness:0.32, metalness:0.7}),
+  silverEng:new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.35, metalness:0.7, map:engTex}),
+  m4Black:  new THREE.MeshStandardMaterial({color:0x1a1b1d, roughness:0.5, metalness:0.5}),
+  m4Poly:   new THREE.MeshStandardMaterial({color:0x121212, roughness:0.8, map:stippleTex}),
+  mag:      new THREE.MeshStandardMaterial({color:0x0f0f10, roughness:0.6}),
+  sightDot: new THREE.MeshBasicMaterial({color:0xfff2a0}),
+  paper:    new THREE.MeshStandardMaterial({color:0xf1ecdc, roughness:0.95}),
+  black:    new THREE.MeshStandardMaterial({color:0x111111, roughness:0.9}),
+  rope:     new THREE.MeshStandardMaterial({color:0x2a2a2a, roughness:0.9}),
+  foam:     new THREE.MeshStandardMaterial({map:foamTex, roughness:1}),
+  floor:    new THREE.MeshStandardMaterial({map:epoxyTex, roughness:0.45, metalness:0.05}),
+  ceiling:  new THREE.MeshStandardMaterial({color:0x202226, roughness:0.9}),
+  green:    new THREE.MeshBasicMaterial({color:0x34d05c}),
+  white:    new THREE.MeshBasicMaterial({color:0xdddddd}),
+  lamp:     new THREE.MeshBasicMaterial({color:0xfff4dc}),
+  counter:  new THREE.MeshStandardMaterial({color:0xe9e9e9, roughness:0.6}),
+  cabinet:  new THREE.MeshStandardMaterial({color:0xd6d6d6, roughness:0.7}),
+  rail:     new THREE.MeshStandardMaterial({color:0x555555, roughness:0.4, metalness:0.7}),
+  redDot:   new THREE.MeshBasicMaterial({color:0xff3b30}),
+  grayDot:  new THREE.MeshBasicMaterial({color:0x3a3a3a}),
+  hole:     new THREE.MeshBasicMaterial({color:0x080808}),
+  holeRed:  new THREE.MeshBasicMaterial({color:0xff2a2a})
+};
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.2,62), MAT.floor);
+floor.rotation.x = -Math.PI/2; floor.position.set(0,0,-28); scene.add(floor);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(4.2,62), MAT.ceiling);
+ceil.rotation.x = Math.PI/2; ceil.position.set(0,CEIL,-28); scene.add(ceil);
+const wallL = new THREE.Mesh(new THREE.PlaneGeometry(62,CEIL), MAT.foam);
+wallL.rotation.y = Math.PI/2; wallL.position.set(-2,CEIL/2,-28); scene.add(wallL);
+const wallR = new THREE.Mesh(new THREE.PlaneGeometry(62,CEIL), MAT.foam);
+wallR.rotation.y = -Math.PI/2; wallR.position.set(2,CEIL/2,-28); scene.add(wallR);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(4.2,CEIL), MAT.foam);
+back.position.set(0,CEIL/2,-59); scene.add(back);
+
+for(const x of [-1.05, 1.05]){
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(0.06,62), MAT.green);
+  s.rotation.x = -Math.PI/2; s.position.set(x,0.005,-28); scene.add(s);
+}
+for(let d=5; d<=50; d+=5){
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(4.2,0.04), MAT.white);
+  l.rotation.x = -Math.PI/2; l.position.set(0,0.006,-d); scene.add(l);
+}
+for(const z of [-4,-14,-24,-34,-44,-54]){
+  const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.6,0.6), MAT.lamp);
+  lamp.rotation.x = Math.PI/2; lamp.position.set(0,CEIL-0.01,z); scene.add(lamp);
+  const pl = new THREE.PointLight(0xfff3dc, 0.9, 12);
+  pl.position.set(0,CEIL-0.3,z); scene.add(pl);
+}
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a2a18, 0.35));
+
+const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,60), MAT.rail);
+rail.position.set(0,ANCH+0.04,-28); scene.add(rail);
+
+const counterTop = new THREE.Mesh(new THREE.BoxGeometry(3.2,0.05,0.7), MAT.counter);
+counterTop.position.set(0,1.0,-0.6); scene.add(counterTop);
+const cabinet = new THREE.Mesh(new THREE.BoxGeometry(3.2,0.95,0.6), MAT.cabinet);
+cabinet.position.set(0,0.5,-0.6); scene.add(cabinet);
+
+const swingPivot = new THREE.Group();
+scene.add(swingPivot);
+const hangH = new THREE.Group();
+hangH.position.set(0,-ROPE,0);
+swingPivot.add(hangH);
+
+const paper = new THREE.Mesh(new THREE.BoxGeometry(0.5,1.0,0.01), MAT.paper);
+paper.position.set(0,-0.9,0); hangH.add(paper);
+const head = new THREE.Mesh(new THREE.CircleGeometry(0.12,24), MAT.paper);
+head.position.set(0,-0.2,0.006); hangH.add(head);
+const chest = new THREE.Mesh(new THREE.CircleGeometry(0.08,20), MAT.black);
+chest.position.set(0,-0.8,0.007); hangH.add(chest);
+
+for(const sx of [-0.12, 0.12]){
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.005,0.005,ROPE,6), MAT.rope);
+  rope.position.set(sx,-ROPE/2,0); swingPivot.add(rope);
+}
+const hook = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.04,0.04), MAT.rope);
+hook.position.set(0,0.02,0); swingPivot.add(hook);
+
+const sway = {x:0, vx:0, z:0, vz:0};
+const SWAY_K = 7.5, SWAY_C = 0.5;
+
+const vm = new THREE.Group();
+camera.add(vm);
+function part(parent, geo, mat, x, y, z, rx=0){
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x,y,z); m.rotation.x = rx;
+  parent.add(m); return m;
+}
+const flashGeo = new THREE.SphereGeometry(0.035,8,6);
+const flashMat = new THREE.MeshBasicMaterial({color:0xffd27a});
+
+function ironSights(g, baseY, topY, frontZ, rearZ, blockW, half){
+  const hh = topY - baseY, cy = baseY + hh/2;
+  for(const sx of [-1,1]){
+    const x = sx*(half + blockW/2);
+    part(g, new THREE.BoxGeometry(blockW, hh, 0.008), MAT.nitride, x, cy, rearZ);
+    part(g, new THREE.BoxGeometry(0.003,0.003,0.001), MAT.sightDot, x, cy, rearZ+0.0045);
+  }
+  part(g, new THREE.BoxGeometry(0.004, hh, 0.006), MAT.nitride, 0, cy, frontZ);
+  part(g, new THREE.BoxGeometry(0.0025,0.004,0.001), MAT.sightDot, 0, baseY + hh*0.5, frontZ+0.0035);
+}
+function holoSight(g){
+  const cy = 0.075, body = MAT.m4Black;
+  part(g, new THREE.BoxGeometry(0.03,0.01,0.1), body, 0,0.04,-0.015);
+  part(g, new THREE.BoxGeometry(0.058,0.01,0.09), body, 0,0.05,-0.015);
+  part(g, new THREE.BoxGeometry(0.066,0.008,0.09), body, 0,0.099,-0.015);
+  for(const sx of [-1,1]) part(g, new THREE.BoxGeometry(0.008,0.058,0.09), body, sx*0.029,0.074,-0.015);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.05,0.04),
+    new THREE.MeshBasicMaterial({color:0x7fb2ff, transparent:true, opacity:0.07, side:THREE.DoubleSide, depthWrite:false}));
+  glass.position.set(0,cy,-0.045); g.add(glass);
+  const ret = new THREE.MeshBasicMaterial({color:0xff2a2a, transparent:true, opacity:0.95, side:THREE.DoubleSide, depthWrite:false});
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.0032,0.0038,48), ret);
+  ring.position.set(0,cy,-0.044); g.add(ring);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0005,12), ret);
+  dot.position.set(0,cy,-0.0435); g.add(dot);
+  for(const a of [0,1,2,3]){
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(0.0004,0.0016), ret);
+    t.position.set(Math.cos(a*Math.PI/2)*0.0056, cy + Math.sin(a*Math.PI/2)*0.0056, -0.044);
+    t.rotation.z = a*Math.PI/2; g.add(t);
+  }
+}
+function buildGlock(){
+  const g = new THREE.Group();
+  part(g, new THREE.BoxGeometry(0.032,0.034,0.19), MAT.nitride, 0,0.035,-0.02);
+  part(g, new THREE.BoxGeometry(0.03,0.04,0.17), MAT.polymer, 0,0.0,0.0);
+  part(g, new THREE.BoxGeometry(0.03,0.11,0.045), MAT.polymer, 0,-0.07,0.05, 0.2);
+  part(g, new THREE.BoxGeometry(0.005,0.02,0.05), MAT.polymer, 0,-0.025,0.02);
+  part(g, new THREE.CylinderGeometry(0.0075,0.0075,0.04,8), MAT.nitride, 0,0.035,-0.13, Math.PI/2);
+  ironSights(g, 0.052, 0.063, -0.108, 0.07, 0.008, 0.003);
+  return g;
+}
+function buildDeagle(){
+  const g = new THREE.Group();
+  const slideMats = [MAT.silverEng, MAT.silverEng, MAT.silver, MAT.silver, MAT.silver, MAT.silver];
+  part(g, new THREE.BoxGeometry(0.04,0.055,0.25), slideMats, 0,0.04,-0.02);
+  part(g, new THREE.BoxGeometry(0.038,0.05,0.1), MAT.silver, 0,-0.01,0.05);
+  part(g, new THREE.BoxGeometry(0.038,0.12,0.05), MAT.polymer, 0,-0.08,0.06, 0.22);
+  part(g, new THREE.CylinderGeometry(0.01,0.01,0.05,10), MAT.silver, 0,0.04,-0.165, Math.PI/2);
+  ironSights(g, 0.0675, 0.08, -0.138, 0.095, 0.009, 0.0035);
+  return g;
+}
+function buildM4(){
+  const g = new THREE.Group(), bk = MAT.m4Black, mg = MAT.mag;
+  part(g, new THREE.BoxGeometry(0.05,0.07,0.26), bk, 0,0,0);
+  part(g, new THREE.BoxGeometry(0.045,0.05,0.2), bk, 0,0,-0.22);
+  for(const z of [-0.14,-0.2,-0.26,-0.32])
+    part(g, new THREE.BoxGeometry(0.02,0.008,0.012), bk, 0,0.028,z);
+  part(g, new THREE.CylinderGeometry(0.008,0.008,0.3,8), bk, 0,0.005,-0.52, Math.PI/2);
+  part(g, new THREE.CylinderGeometry(0.011,0.011,0.04,8), bk, 0,0.005,-0.69, Math.PI/2);
+  part(g, new THREE.BoxGeometry(0.01,0.03,0.01), bk, 0,0.04,-0.42);
+  part(g, new THREE.BoxGeometry(0.04,0.06,0.2), MAT.m4Poly, 0,0,0.25);
+  part(g, new THREE.BoxGeometry(0.035,0.12,0.05), MAT.m4Poly, 0,-0.09,0.02, 0.2);
+  part(g, new THREE.BoxGeometry(0.03,0.17,0.05), mg, 0,-0.14,-0.07, -0.12);
+  holoSight(g);
+  return g;
+}
+const ADS_Y = {glock:-0.063, deagle:-0.08, m4:-0.075};
+const models = {};
+function finishModel(key, g){
+  const w = W[key];
+  g.position.set(w.pos[0], w.pos[1], w.pos[2]);
+  g.userData = {base:{x:w.pos[0], y:w.pos[1], z:w.pos[2]}, ads:{x:0, y:ADS_Y[key], z:-0.3}, kick:0, flashT:0};
+  const flash = new THREE.Mesh(flashGeo, flashMat);
+  flash.position.set(0,0.02,w.muz-0.03);
+  flash.visible = false;
+  g.add(flash);
+  g.userData.flash = flash;
+  g.visible = false;
+  vm.add(g);
+  models[key] = g;
+}
+finishModel('glock', buildGlock());
+finishModel('deagle', buildDeagle());
+finishModel('m4', buildM4());
+
+let actx = null, noiseBuf = null, reverb = null, master = null;
+function initAudio(){
+  if(actx) return;
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  noiseBuf = actx.createBuffer(1, actx.sampleRate*0.5, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/d.length, 3);
+  const len = actx.sampleRate*1.4;
+  const imp = actx.createBuffer(1, len, actx.sampleRate);
+  const id = imp.getChannelData(0);
+  for(let i=0;i<len;i++) id[i] = (Math.random()*2-1) * Math.pow(1-i/len, 2.5);
+  reverb = actx.createConvolver(); reverb.buffer = imp;
+  const wet = actx.createGain(); wet.gain.value = 0.35;
+  reverb.connect(wet).connect(actx.destination);
+  master = actx.createDynamicsCompressor();
+  master.threshold.value = -12; master.ratio.value = 6;
+  master.attack.value = 0.003; master.release.value = 0.1;
+  master.connect(actx.destination);
+}
+function mechSound(vol, len){
+  if(!actx) return;
+  const s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 1.2;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(vol, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + len);
+  s.connect(f).connect(g).connect(actx.destination);
+  s.start(); s.stop(actx.currentTime + len + 0.05);
+}
+function shotSound(vol){
+  if(!actx) return;
+  const s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type='lowpass'; f.frequency.value = vol > 0.6 ? 1600 : 2600;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(vol, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.25);
+  s.connect(f).connect(g);
+  g.connect(actx.destination);
+  if(reverb) g.connect(reverb);
+  s.start();
+}
+
+let platform = null;
+const weaponOrder = ['glock', 'deagle', 'm4'];
+let cur = 'glock';
+const ammo = {glock:W.glock.mag, deagle:W.deagle.mag, m4:W.m4.mag};
+let bloom = 0, nextShot = 0, reloadEnd = 0;
+let shots = 0, hits = 0, score = 0, dist = 25;
+let holding = false, locked = false;
+let ads = false, adsAmt = 0;
+const markers = [];
+const holes = [];
+const fx = [];
+
+function addTracer(from, to){
+  const g = new THREE.BufferGeometry().setFromPoints([from,to]);
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({color:0xffe08a, transparent:true, opacity:0.8}));
+  scene.add(l); fx.push({obj:l, t:0.3});
+}
+function clearMarkers(){
+  markers.splice(0).forEach(m => m.parent && m.parent.remove(m));
+  holes.splice(0).forEach(h => h.parent && h.parent.remove(h));
+}
+function setDist(d){
+  dist = DISTS.reduce((best,x) => Math.abs(x-d) < Math.abs(best-d) ? x : best, DISTS[0]);
+  swingPivot.position.set(0, ANCH, -dist);
+  $('range').value = DISTS.indexOf(dist);
+  updateHUD();
+}
+function stepDist(dir){ setDist(DISTS[clamp(DISTS.indexOf(dist)+dir, 0, DISTS.length-1)]); }
+function select(id){
+  cur = id;
+  for(const k in models) models[k].visible = (k === id);
+  bloom = 0; nextShot = performance.now()/1000 + 0.25;
+  updateHUD();
+}
+function reload(){
+  const now = performance.now()/1000, id = cur;
+  if(now < reloadEnd || ammo[id] === W[id].mag) return;
+  reloadEnd = now + W[id].reload;
+  mechSound(0.3, 0.06);
+  setTimeout(()=>mechSound(0.5, 0.08), W[id].reload*1000 - 300);
+  setTimeout(()=>{ ammo[id] = W[id].mag; updateHUD(); }, W[id].reload*1000);
+  updateHUD();
+}
+function fire(){
+  const now = performance.now()/1000, id = cur, w = W[id];
+  if(now < reloadEnd || now < nextShot) return;
+  if(ammo[id] <= 0){
+    nextShot = now + 0.3;
+    mechSound(0.25, 0.04);
+    if(platform === 'mobile'){
+      $('last').textContent = 'Şarjör boş — otomatik değiştiriliyor...';
+      reload();
+    } else {
+      $('last').textContent = 'Şarjör boş — R ile değiştir.';
+    }
+    return;
+  }
+  ammo[id]--; nextShot = now + w.cyc; shots++;
+
+  const sp = w.spread * (1 + bloom) * (adsAmt > 0.5 ? 0.6 : 1);
+  const yaw = player.yaw + gauss()*sp;
+  const pitch = player.pitch + w.zeroAng + gauss()*sp;
+  const r = simulate(pitch, dist, w);
+  const hx = -dist*Math.tan(yaw);
+  const hy = 1.6 + r.y;
+
+  const tx = ROPE*Math.sin(sway.z);
+  const dx = hx - tx;
+  let res = 'Iskalandı', pts = 0, hit = false, head_ = false;
+  if(Math.hypot(dx, hy-1.7) < 0.12){ res = 'KAFA İSABETİ'; pts = 10; hit = true; head_ = true; }
+  else if(Math.abs(dx) < 0.25 && hy > 0.5 && hy < 1.5){ res = 'Gövde isabeti'; pts = 5; hit = true; }
+
+  if(hit){
+    hits++; score += pts;
+    sway.vx += w.knock * (head_ ? 1.15 : 1);
+    sway.vz += -dx*0.6 + gauss()*0.15;
+    swingPivot.updateMatrixWorld(true);
+    const lp = hangH.worldToLocal(new THREE.Vector3(hx, hy, -dist));
+    lp.z += 0.012;
+    const onBlack = Math.hypot(lp.x, lp.y + 0.8) < 0.08;
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(onBlack ? 0.0105 : 0.009, 14), onBlack ? MAT.holeRed : MAT.hole);
+    hole.position.set(lp.x, lp.y, 0.0105); hangH.add(hole); holes.push(hole);
+    if(holes.length > 400){ const o = holes.shift(); o.parent && o.parent.remove(o); }
+  }
+
+  recordShot(dist, hit, pts);
+
+  const sightH = 1.6 + dist*Math.tan(player.pitch);
+  const dropCm = Math.round((sightH - hy)*100);
+  const dropTxt = dropCm >= 0 ? dropCm + ' cm aşağıda' : (-dropCm) + ' cm yukarıda';
+  $('last').innerHTML = `Uçuş ${r.t.toFixed(2)} sn · hedefte ${r.v.toFixed(0)} m/s · nişan çizgisinin ${dropTxt} · <b>${res}</b>`;
+
+  addTracer(new THREE.Vector3(0.12,1.5,-0.5), new THREE.Vector3(hx, hy, -dist));
+
+  player.pitch += w.recoil * (0.8 + Math.random()*0.4);
+  player.yaw += gauss() * w.recoil * 0.4;
+  bloom = Math.min(bloom + w.bloomAdd, 1.5);
+
+  const mdl = models[id];
+  mdl.userData.kick = 1;
+  mdl.userData.flash.visible = true;
+  mdl.userData.flashT = 0.04;
+  shotSound(w.snd);
+  if(platform === 'mobile' && ammo[id] === 0){
+    setTimeout(()=>{ if(cur === id && ammo[id] === 0) reload(); }, 150);
+  }
+  updateHUD();
+}
+function updateHUD(){
+  const w = W[cur];
+  $('wname').textContent = w.name;
+  const reloading = performance.now()/1000 < reloadEnd;
+  $('ammo').textContent = ammo[cur] + ' / ' + w.mag + (reloading ? ' (değiştiriliyor)' : '');
+  $('dist').textContent = dist;
+  $('bloom').textContent = Math.round(Math.min(bloom,1)*100);
+  $('score').textContent = score;
+  $('hits').textContent = hits;
+  $('shots').textContent = shots;
+}
+
+const overlay = $('start');
+const platSelect = $('plat-select');
+const pcResume = $('pc-resume');
+
+$('btn-pc').addEventListener('click', ()=>{
+  platform = 'pc';
+  initAudio();
+  platSelect.style.display = 'none';
+  pcResume.style.display = 'flex';
+  renderer.domElement.requestPointerLock();
+});
+pcResume.addEventListener('click', ()=>{
+  if(platform !== 'pc') return;
+  initAudio();
+  renderer.domElement.requestPointerLock();
+});
+$('btn-mobile').addEventListener('click', ()=>{
+  platform = 'mobile';
+  initAudio();
+  overlay.style.display = 'none';
+  $('cross').style.display = 'block';
+  $('mobile-controls').style.display = 'block';
+  locked = true;
+});
+
+document.addEventListener('pointerlockchange', ()=>{
+  if(platform !== 'pc') return;
+  locked = document.pointerLockElement === renderer.domElement;
+  overlay.style.display = locked ? 'none' : 'flex';
+  $('cross').style.display = locked ? 'block' : 'none';
+  if(!locked){ holding = false; ads = false; }
+});
+document.addEventListener('mousemove', e=>{
+  if(platform !== 'pc' || !locked) return;
+  player.yaw -= e.movementX * 0.0007;
+  player.pitch -= e.movementY * 0.0007;
+  player.pitch = clamp(player.pitch, -0.5, 0.5);
+});
+document.addEventListener('mousedown', e=>{
+  if(platform !== 'pc' || !locked) return;
+  if(e.button === 2){ ads = !ads; return; }
+  if(e.button !== 0) return;
+  holding = true; fire();
+});
+document.addEventListener('mouseup', ()=>{ if(platform === 'pc') holding = false; });
+document.addEventListener('contextmenu', e=>e.preventDefault());
+document.addEventListener('keydown', e=>{
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+  if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if(e.code === 'Space') e.preventDefault();
+  if(e.repeat) return;
+  if(e.code === 'Digit1') select('glock');
+  if(e.code === 'Digit2') select('deagle');
+  if(e.code === 'Digit3') select('m4');
+  if(e.code === 'KeyR') reload();
+  if(e.code === 'KeyC') clearMarkers();
+  if(e.code === 'ArrowUp') stepDist(1);
+  if(e.code === 'ArrowDown') stepDist(-1);
+  if(e.code === 'Space' && locked && platform === 'pc'){ holding = true; fire(); }
+});
+document.addEventListener('keyup', e=>{ if(e.code === 'Space' && platform === 'pc') holding = false; });
+$('range').addEventListener('input', e => setDist(DISTS[+e.target.value]));
+
+let aimTouchId = null, lastTouchX = 0, lastTouchY = 0;
+renderer.domElement.addEventListener('touchstart', e=>{
+  if(platform !== 'mobile') return;
+  for(const t of e.changedTouches){
+    if(aimTouchId === null){
+      aimTouchId = t.identifier;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+    }
+  }
+}, {passive:false});
+renderer.domElement.addEventListener('touchmove', e=>{
+  if(platform !== 'mobile') return;
+  e.preventDefault();
+  for(const t of e.changedTouches){
+    if(t.identifier === aimTouchId){
+      const dx = t.clientX - lastTouchX;
+      const dy = t.clientY - lastTouchY;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+      const sens = ads ? 0.0018 : 0.0032;
+      player.yaw -= dx * sens;
+      player.pitch -= dy * sens;
+      player.pitch = clamp(player.pitch, -0.5, 0.5);
+    }
+  }
+}, {passive:false});
+function endAimTouch(e){
+  for(const t of e.changedTouches){
+    if(t.identifier === aimTouchId) aimTouchId = null;
+  }
+}
+renderer.domElement.addEventListener('touchend', endAimTouch);
+renderer.domElement.addEventListener('touchcancel', endAimTouch);
+
+$('btn-fire').addEventListener('touchstart', e=>{ e.preventDefault(); holding = true; fire(); }, {passive:false});
+$('btn-fire').addEventListener('touchend', e=>{ e.preventDefault(); holding = false; });
+$('btn-fire').addEventListener('touchcancel', ()=>{ holding = false; });
+$('btn-ads').addEventListener('touchstart', e=>{
+  e.preventDefault();
+  ads = !ads;
+  $('btn-ads').classList.toggle('active', ads);
+}, {passive:false});
+$('btn-weapon').addEventListener('touchstart', e=>{
+  e.preventDefault();
+  const nextIdx = (weaponOrder.indexOf(cur) + 1) % weaponOrder.length;
+  select(weaponOrder[nextIdx]);
+}, {passive:false});
+$('btn-dist-up').addEventListener('touchstart', e=>{ e.preventDefault(); stepDist(-1); }, {passive:false});
+$('btn-dist-down').addEventListener('touchstart', e=>{ e.preventDefault(); stepDist(1); }, {passive:false});
+$('btn-clear').addEventListener('touchstart', e=>{ e.preventDefault(); clearMarkers(); }, {passive:false});
+
+select('glock');
+setDist(25);
+const clock = new THREE.Clock();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = performance.now()/1000;
+
+  bloom = Math.max(0, bloom - dt*2.5);
+  adsAmt += ((ads ? 1 : 0) - adsAmt) * Math.min(1, dt*12);
+  if(holding && locked && W[cur].auto) fire();
+
+  sway.vx += (-SWAY_K*sway.x - SWAY_C*sway.vx)*dt; sway.x += sway.vx*dt;
+  sway.vz += (-SWAY_K*sway.z - SWAY_C*sway.vz)*dt; sway.z += sway.vz*dt;
+  swingPivot.rotation.set(sway.x, 0, sway.z);
+
+  camera.rotation.set(player.pitch + Math.sin(t*1.1)*0.001, player.yaw + Math.sin(t*0.7)*0.001, 0, 'YXZ');
+  camera.position.y = 1.6 + Math.sin(t*1.9)*0.002;
+  camera.fov = 60 - adsAmt*14;
+  camera.updateProjectionMatrix();
+  $('cross').style.opacity = 1 - adsAmt;
+
+  const mdl = models[cur];
+  const ud = mdl.userData;
+  ud.kick = Math.max(0, ud.kick - dt*8);
+  const ax = ud.base.x + (ud.ads.x - ud.base.x)*adsAmt;
+  const ay = ud.base.y + (ud.ads.y - ud.base.y)*adsAmt;
+  const az = ud.base.z + (ud.ads.z - ud.base.z)*adsAmt;
+  const swayK = 1 - adsAmt*0.8;
+  mdl.position.set(
+    ax + Math.sin(t*1.3)*0.002*swayK,
+    ay + Math.sin(t*1.7)*0.002*swayK + ud.kick*0.004,
+    az + ud.kick*0.03
+  );
+  mdl.rotation.x = -ud.kick*0.08;
+  if(ud.flashT > 0){
+    ud.flashT -= dt;
+    if(ud.flashT <= 0) ud.flash.visible = false;
+  }
+
+  for(let i=fx.length-1;i>=0;i--){
+    fx[i].t -= dt;
+    if(fx[i].t <= 0){
+      scene.remove(fx[i].obj);
+      fx[i].obj.geometry.dispose();
+      fx[i].obj.splice ? null : fx.splice(i,1);
+    }
+  }
+
+  if(performance.now()/1000 < reloadEnd) updateHUD();
+  renderer.render(scene, camera);
+}
+frame();
+
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
